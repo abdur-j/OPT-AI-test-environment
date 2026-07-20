@@ -1,0 +1,39 @@
+name: Krystal Ingestion
+
+"on":
+  schedule:
+    # Every 5 minutes — GitHub's actual minimum granularity. Good for
+    # testing (fast feedback); change to '*/15 * * * *' later once you're
+    # past testing and want it to match the real 15-minute plan.
+    # Note: GitHub explicitly documents that scheduled runs can be delayed
+    # during periods of high platform load — treat this as "roughly every
+    # 5 minutes," not a hard real-time guarantee.
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+    # Lets you manually trigger a run from the GitHub Actions tab, without
+    # waiting for the schedule — useful for testing on demand.
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run ingestion job
+        env:
+          KRYSTAL_HOST: ${{ secrets.KRYSTAL_HOST }}
+          KRYSTAL_PORT: ${{ secrets.KRYSTAL_PORT }}
+          KRYSTAL_USERNAME: ${{ secrets.KRYSTAL_USERNAME }}
+          KRYSTAL_PASSWORD: ${{ secrets.KRYSTAL_PASSWORD }}
+          KRYSTAL_REMOTE_ROOT: ${{ secrets.KRYSTAL_REMOTE_ROOT }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python3 krystal_ingestion_job.py
